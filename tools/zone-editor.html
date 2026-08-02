@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dota Map Zones Editor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v9.2.4/ol.css" />
+<style>
+  :root {
+    --bg: #12141a;
+    --panel: #1a1e27;
+    --border: #2c3340;
+    --text: #e8ecf1;
+    --muted: #9aa3b2;
+    --accent: #6cb6ff;
+    --accent-dim: #3a6d9a;
+    --danger: #e86a6a;
+    --ok: #6bcf8e;
+    --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 var(--font);
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    min-height: 0;
+    overflow: auto;
+  }
+  h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .row { display: flex; gap: 8px; align-items: end; }
+  .row > * { flex: 1; min-width: 0; }
+  input[type="text"], select, textarea {
+    width: 100%;
+    background: #0e1117;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: 13px/1.35 var(--mono);
+  }
+  textarea {
+    flex: 1;
+    min-height: 180px;
+    resize: vertical;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: #243041;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: 13px/1 var(--font);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent-dim); }
+  button.primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+  }
+  button.danger {
+    background: #3a2222;
+    border-color: var(--danger);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tools button.active {
+    outline: 1px solid var(--accent);
+    background: #2a4a6a;
+  }
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 1.4em;
+  }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  .help {
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .help kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #0e1117;
+    font: 11px var(--mono);
+  }
+  #map {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .ol-zoom { top: 12px; left: 12px; }
+  .hud {
+    position: absolute;
+    z-index: 1;
+    left: 12px;
+    bottom: 12px;
+    padding: 8px 10px;
+    background: rgba(18, 20, 26, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: 12px var(--mono);
+    pointer-events: none;
+  }
+  .zone-list {
+    max-height: 140px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #0e1117;
+  }
+  .zone-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .zone-item:last-child { border-bottom: 0; }
+  .zone-item:hover, .zone-item.sel { background: #1c2736; }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <h1>Map Zones Editor</h1>
+    <div class="muted">Shared-vertex topology edit for Dota zone polygons</div>
+  </div>
+
+  <div class="row">
+    <div>
+      <label for="tileBase">Tile base URL</label>
+      <input id="tileBase" type="text" value="https://courier.spectral.gg/images/dota/maps/tiles/" />
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <label for="patch">Patch</label>
+      <input id="patch" type="text" value="741" />
+    </div>
+    <div>
+      <label for="tileset">Tileset</label>
+      <input id="tileset" type="text" value="default" />
+    </div>
+  </div>
+  <button id="reloadTiles" type="button">Reload tiles</button>
+
+  <div>
+    <label>Tool</label>
+    <div class="tools">
+      <button type="button" class="tool active" data-tool="pan">Pan / Zoom</button>
+      <button type="button" class="tool" data-tool="move">Move point</button>
+      <button type="button" class="tool" data-tool="add">Add point</button>
+      <button type="button" class="tool" data-tool="delete">Delete point</button>
+    </div>
+  </div>
+
+  <div>
+    <label>Zones</label>
+    <div id="zoneList" class="zone-list"></div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; flex:1; min-height:220px; gap:8px;">
+    <label for="geojson">Map zones GeoJSON</label>
+    <textarea id="geojson" spellcheck="false" placeholder='Paste FeatureCollection here…'></textarea>
+    <div class="row">
+      <button id="loadBtn" type="button" class="primary">Load into map</button>
+      <button id="exportBtn" type="button">Sync from map</button>
+    </div>
+    <div class="row">
+      <button id="copyBtn" type="button">Copy GeoJSON</button>
+      <button id="downloadBtn" type="button">Download</button>
+    </div>
+  </div>
+
+  <div id="status" class="status">Paste GeoJSON and click Load.</div>
+  <div class="help">
+    <div><kbd>Move</kbd> drag a vertex — all polygons sharing it move together.</div>
+    <div><kbd>Add</kbd> click near an edge to insert a vertex on every polygon that shares that edge.</div>
+    <div><kbd>Delete</kbd> click a vertex (or select + <kbd>Del</kbd>) to remove it everywhere it appears.</div>
+    <div>Outer square is fixed: corners locked, boundary points only slide on their side (amber = edge, gray = corner).</div>
+    <div>Hold <kbd>Alt</kbd> while moving to snap to a 64-unit grid (and align H/V with neighbors) for straight edges.</div>
+    <div>Scroll / pinch to zoom. Coordinates stay in Dota world units.</div>
+  </div>
+</aside>
+
+<div id="map">
+  <div class="hud" id="hud">—</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ol@v9.2.4/dist/ol.js"></script>
+<script>
+(() => {
+  const MAP_W = 20480;
+  const MAP_H = 20480;
+  const MAP_X = [-10829.42, 11487.75];
+  const MAP_Y = [11351.48, -10939.96];
+  const SCALE = 0.8;
+  const TILE_RESOLUTIONS = [
+    MAP_W * SCALE / 1024,
+    MAP_W * SCALE / 1024 / 2,
+    MAP_W * SCALE / 1024 / 4,
+    MAP_W * SCALE / 1024 / 8,
+    MAP_W * SCALE / 1024 / 16,
+  ];
+  const VIEW_RESOLUTIONS = [64, 32, 16, 8, 4, 2, 1, 0.5];
+  const SNAP_PX = 10;
+  const EDGE_HIT_PX = 8;
+  const KEY_EPS = 1e-6;
+  const GRID = 64; // world-unit snap grid when holding Alt
+
+  const el = (id) => document.getElementById(id);
+  const geojsonEl = el('geojson');
+  const statusEl = el('status');
+  const hudEl = el('hud');
+  const zoneListEl = el('zoneList');
+
+  let tool = 'pan';
+  let geo = null; // FeatureCollection being edited
+  let selectedVertexKey = null;
+  let selectedFeatureIdx = null;
+  let drag = null;
+  /** Fixed outer square for this load: {minX,maxX,minY,maxY} */
+  let outerBounds = null;
+  const BOUND_EPS = 0.5;
+
+  function lerp(a, b, t) { return t * (b - a) + a; }
+  function reverseLerp(a, b, v) { return (v - a) / (b - a); }
+
+  function worldToPixel([x, y]) {
+    return [
+      reverseLerp(MAP_X[0], MAP_X[1], x) * MAP_W,
+      MAP_H - reverseLerp(MAP_Y[0], MAP_Y[1], y) * MAP_H,
+    ];
+  }
+  function pixelToWorld([x, y]) {
+    return [
+      lerp(MAP_X[0], MAP_X[1], x / MAP_W),
+      lerp(MAP_Y[0], MAP_Y[1], (MAP_H - y) / MAP_H),
+    ];
+  }
+
+  function keyOf(c) {
+    return `${Math.round(c[0] / KEY_EPS) * KEY_EPS},${Math.round(c[1] / KEY_EPS) * KEY_EPS}`;
+  }
+  function parseKey(k) {
+    const [x, y] = k.split(',').map(Number);
+    return [x, y];
+  }
+
+  function ringOf(feature) {
+    return feature.geometry.coordinates[0];
+  }
+
+  function setStatus(msg, kind = '') {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function cloneGeo(g) {
+    return JSON.parse(JSON.stringify(g));
+  }
+
+  function ensureOpenRing(ring) {
+    if (ring.length >= 2 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) {
+      return ring.slice(0, -1);
+    }
+    return ring;
+  }
+
+  function normalizeLoaded(fc) {
+    const out = cloneGeo(fc);
+    for (const f of out.features) {
+      if (f.geometry.type !== 'Polygon') {
+        throw new Error(`Only Polygon features supported (got ${f.geometry.type})`);
+      }
+      f.geometry.coordinates[0] = ensureOpenRing(f.geometry.coordinates[0]);
+    }
+    return out;
+  }
+
+  function computeOuterBounds(fc) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const f of fc.features) {
+      for (const c of ringOf(f)) {
+        minX = Math.min(minX, c[0]);
+        maxX = Math.max(maxX, c[0]);
+        minY = Math.min(minY, c[1]);
+        maxY = Math.max(maxY, c[1]);
+      }
+    }
+    if (!Number.isFinite(minX)) return null;
+    // keep as a square of the loaded extent (axis-aligned AABB)
+    return { minX, maxX, minY, maxY };
+  }
+
+  function onBound(v, bound) {
+    return Math.abs(v - bound) <= BOUND_EPS;
+  }
+
+  /** Classify a world point against the locked outer square. */
+  function classifyPoint(c) {
+    if (!outerBounds) return 'interior';
+    const { minX, maxX, minY, maxY } = outerBounds;
+    const L = onBound(c[0], minX);
+    const R = onBound(c[0], maxX);
+    const B = onBound(c[1], minY);
+    const T = onBound(c[1], maxY);
+    const sides = (L ? 1 : 0) + (R ? 1 : 0) + (B ? 1 : 0) + (T ? 1 : 0);
+    if (sides >= 2) return 'corner';
+    if (L) return 'left';
+    if (R) return 'right';
+    if (B) return 'bottom';
+    if (T) return 'top';
+    return 'interior';
+  }
+
+  function isOuterRole(role) {
+    return role !== 'interior';
+  }
+
+  /** Snap coords that sit on the outer square onto exact bound values. */
+  function snapToOuter(c) {
+    if (!outerBounds) return c.slice();
+    const { minX, maxX, minY, maxY } = outerBounds;
+    let [x, y] = c;
+    if (onBound(x, minX)) x = minX;
+    else if (onBound(x, maxX)) x = maxX;
+    if (onBound(y, minY)) y = minY;
+    else if (onBound(y, maxY)) y = maxY;
+    return [x, y];
+  }
+
+  /**
+   * Constrain a moved point by its original role so outer edges stay on the square.
+   * Corners are immovable; edge points slide only along their side.
+   */
+  function constrainByRole(role, world, fromWorld) {
+    if (!outerBounds || role === 'interior') {
+      return [Math.round(world[0]), Math.round(world[1])];
+    }
+    const { minX, maxX, minY, maxY } = outerBounds;
+    if (role === 'corner') {
+      return fromWorld ? fromWorld.slice() : snapToOuter(world);
+    }
+    let x = Math.round(world[0]);
+    let y = Math.round(world[1]);
+    if (role === 'left') {
+      x = minX;
+      y = Math.max(minY, Math.min(maxY, y));
+      // don't collapse onto corners
+      if (y === minY || y === maxY) y = Math.max(minY + 1, Math.min(maxY - 1, y));
+    } else if (role === 'right') {
+      x = maxX;
+      y = Math.max(minY, Math.min(maxY, y));
+      if (y === minY || y === maxY) y = Math.max(minY + 1, Math.min(maxY - 1, y));
+    } else if (role === 'bottom') {
+      y = minY;
+      x = Math.max(minX, Math.min(maxX, x));
+      if (x === minX || x === maxX) x = Math.max(minX + 1, Math.min(maxX - 1, x));
+    } else if (role === 'top') {
+      y = maxY;
+      x = Math.max(minX, Math.min(maxX, x));
+      if (x === minX || x === maxX) x = Math.max(minX + 1, Math.min(maxX - 1, x));
+    }
+    return [x, y];
+  }
+
+  /** Side of outer square that edge a–b lies on, or null if internal. */
+  function outerEdgeSide(aWorld, bWorld) {
+    if (!outerBounds) return null;
+    const { minX, maxX, minY, maxY } = outerBounds;
+    const a = snapToOuter(aWorld);
+    const b = snapToOuter(bWorld);
+    if (onBound(a[0], minX) && onBound(b[0], minX)) return 'left';
+    if (onBound(a[0], maxX) && onBound(b[0], maxX)) return 'right';
+    if (onBound(a[1], minY) && onBound(b[1], minY)) return 'bottom';
+    if (onBound(a[1], maxY) && onBound(b[1], maxY)) return 'top';
+    return null;
+  }
+
+  function projectOntoOuterEdge(aWorld, bWorld, world) {
+    const side = outerEdgeSide(aWorld, bWorld);
+    if (!side) return [Math.round(world[0]), Math.round(world[1])];
+    return constrainByRole(side, world, null);
+  }
+
+  function snapAllOuterVertices(fc) {
+    for (const f of fc.features) {
+      const ring = ringOf(f);
+      for (let i = 0; i < ring.length; i++) {
+        ring[i] = snapToOuter(ring[i]);
+      }
+    }
+  }
+
+  /** Build vertex index: key -> [{fi, vi}] */
+  function buildIndex(fc) {
+    const index = new Map();
+    fc.features.forEach((f, fi) => {
+      ringOf(f).forEach((c, vi) => {
+        const k = keyOf(c);
+        if (!index.has(k)) index.set(k, []);
+        index.get(k).push({ fi, vi });
+      });
+    });
+    return index;
+  }
+
+  function colorOf(f, alpha = 0.28) {
+    const c = (f.properties && f.properties.color) || [100, 160, 220];
+    return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+  }
+  function strokeOf(f) {
+    const c = (f.properties && f.properties.color) || [100, 160, 220];
+    return `rgba(${c[0]},${c[1]},${c[2]},0.9)`;
+  }
+
+  // --- OpenLayers map ---
+  const pixelProj = new ol.proj.Projection({
+    code: 'pixel',
+    units: 'pixels',
+    extent: [0, 0, MAP_W, MAP_H],
+  });
+  ol.proj.addProjection(pixelProj);
+
+  const polySource = new ol.source.Vector();
+  const vertSource = new ol.source.Vector();
+  const previewSource = new ol.source.Vector();
+  const frameSource = new ol.source.Vector();
+
+  const polyLayer = new ol.layer.Vector({
+    source: polySource,
+    style: (feature) => {
+      const f = feature.get('zone');
+      const hi = feature.get('highlight');
+      return new ol.style.Style({
+        fill: new ol.style.Fill({ color: colorOf(f, hi ? 0.45 : 0.22) }),
+        stroke: new ol.style.Stroke({ color: strokeOf(f), width: hi ? 2.5 : 1.5 }),
+      });
+    },
+  });
+
+  const frameLayer = new ol.layer.Vector({
+    source: frameSource,
+    style: new ol.style.Style({
+      stroke: new ol.style.Stroke({ color: 'rgba(255, 200, 80, 0.85)', width: 2, lineDash: [8, 6] }),
+    }),
+  });
+
+  const vertLayer = new ol.layer.Vector({
+    source: vertSource,
+    style: (feature) => {
+      const sel = feature.get('key') === selectedVertexKey;
+      const role = feature.get('role') || 'interior';
+      let fill = '#6cb6ff';
+      if (role === 'corner') fill = '#8a9099';
+      else if (isOuterRole(role)) fill = '#e0a84a';
+      if (sel) fill = '#fff';
+      return new ol.style.Style({
+        image: new ol.style.Circle({
+          radius: sel ? 7 : role === 'corner' ? 6 : 5,
+          fill: new ol.style.Fill({ color: fill }),
+          stroke: new ol.style.Stroke({
+            color: sel ? (role === 'corner' ? '#8a9099' : isOuterRole(role) ? '#e0a84a' : '#6cb6ff') : '#0e1117',
+            width: 2,
+          }),
+        }),
+      });
+    },
+  });
+
+  const previewLayer = new ol.layer.Vector({
+    source: previewSource,
+    style: new ol.style.Style({
+      image: new ol.style.Circle({
+        radius: 5,
+        fill: new ol.style.Fill({ color: '#6bcf8e' }),
+        stroke: new ol.style.Stroke({ color: '#0e1117', width: 2 }),
+      }),
+      stroke: new ol.style.Stroke({ color: '#6bcf8e', width: 2, lineDash: [4, 4] }),
+    }),
+  });
+
+  let tileLayer = null;
+
+  function tileUrl() {
+    const base = el('tileBase').value.replace(/\/?$/, '/');
+    const patch = el('patch').value.trim();
+    const tileset = el('tileset').value.trim();
+    return `${base}${patch}/${tileset}/{z}/tile_{x}_{y}.jpg`;
+  }
+
+  function makeTileLayer() {
+    return new ol.layer.Tile({
+      extent: [0, 0, MAP_W, MAP_H],
+      source: new ol.source.XYZ({
+        projection: pixelProj,
+        url: tileUrl(),
+        tileGrid: new ol.tilegrid.TileGrid({
+          origin: [0, MAP_H],
+          resolutions: TILE_RESOLUTIONS,
+          tileSize: 256,
+        }),
+        wrapX: false,
+        crossOrigin: 'anonymous',
+      }),
+    });
+  }
+
+  tileLayer = makeTileLayer();
+
+  const map = new ol.Map({
+    target: 'map',
+    layers: [tileLayer, polyLayer, frameLayer, previewLayer, vertLayer],
+    view: new ol.View({
+      projection: pixelProj,
+      center: [MAP_W / 2, MAP_H / 2],
+      resolutions: VIEW_RESOLUTIONS,
+      zoom: 1,
+      extent: [0, 0, MAP_W, MAP_H],
+      constrainOnlyCenter: true,
+    }),
+    controls: ol.control.defaults.defaults({ attribution: false, rotate: false }),
+  });
+
+  function reloadTiles() {
+    map.removeLayer(tileLayer);
+    tileLayer = makeTileLayer();
+    map.getLayers().insertAt(0, tileLayer);
+    setStatus('Tiles reloaded.', 'ok');
+  }
+
+  function renderOuterFrame() {
+    frameSource.clear();
+    if (!outerBounds) return;
+    const { minX, maxX, minY, maxY } = outerBounds;
+    const ring = [
+      worldToPixel([minX, minY]),
+      worldToPixel([maxX, minY]),
+      worldToPixel([maxX, maxY]),
+      worldToPixel([minX, maxY]),
+      worldToPixel([minX, minY]),
+    ];
+    frameSource.addFeature(new ol.Feature({ geometry: new ol.geom.LineString(ring) }));
+  }
+
+  function renderZones() {
+    polySource.clear();
+    vertSource.clear();
+    previewSource.clear();
+    if (!geo) return;
+
+    renderOuterFrame();
+
+    const index = buildIndex(geo);
+    geo.features.forEach((f, fi) => {
+      const ring = ringOf(f).map(worldToPixel);
+      const closed = ring.concat([ring[0]]);
+      const feat = new ol.Feature({
+        geometry: new ol.geom.Polygon([closed]),
+        zone: f,
+        fi,
+        highlight: selectedFeatureIdx === fi,
+      });
+      polySource.addFeature(feat);
+    });
+
+    for (const [k, refs] of index) {
+      // prefer actual coord from first ref (avoids rounding drift)
+      const actual = ringOf(geo.features[refs[0].fi])[refs[0].vi];
+      const role = classifyPoint(actual);
+      const feat = new ol.Feature({
+        geometry: new ol.geom.Point(worldToPixel(actual)),
+        key: k,
+        refs,
+        role,
+        world: actual.slice(),
+      });
+      vertSource.addFeature(feat);
+    }
+
+    renderZoneList();
+    if (!drag) updateExportQuiet();
+  }
+
+  function renderZoneList() {
+    zoneListEl.innerHTML = '';
+    if (!geo) return;
+    geo.features.forEach((f, fi) => {
+      const item = document.createElement('div');
+      item.className = 'zone-item' + (selectedFeatureIdx === fi ? ' sel' : '');
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = colorOf(f, 1);
+      const name = document.createElement('span');
+      name.textContent = (f.properties && f.properties.name) || `zone_${fi}`;
+      item.append(sw, name);
+      item.addEventListener('click', () => {
+        selectedFeatureIdx = fi;
+        renderZones();
+        const ring = ringOf(f).map(worldToPixel);
+        const xs = ring.map((c) => c[0]);
+        const ys = ring.map((c) => c[1]);
+        map.getView().fit([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], {
+          padding: [60, 60, 60, 60],
+          duration: 250,
+          maxZoom: 5,
+        });
+      });
+      zoneListEl.appendChild(item);
+    });
+  }
+
+  function updateExportQuiet() {
+    if (!geo) return;
+    geojsonEl.value = JSON.stringify(geo, null, 4);
+  }
+
+  function loadFromTextarea() {
+    try {
+      const parsed = JSON.parse(geojsonEl.value);
+      if (parsed.type !== 'FeatureCollection' || !Array.isArray(parsed.features)) {
+        throw new Error('Root must be a FeatureCollection');
+      }
+      geo = normalizeLoaded(parsed);
+      outerBounds = computeOuterBounds(geo);
+      snapAllOuterVertices(geo);
+      selectedVertexKey = null;
+      selectedFeatureIdx = null;
+      renderZones();
+      const n = geo.features.length;
+      const verts = buildIndex(geo).size;
+      const b = outerBounds;
+      setStatus(
+        `Loaded ${n} zones, ${verts} vertices. Outer square locked [${b.minX},${b.minY}]–[${b.maxX},${b.maxY}].`,
+        'ok',
+      );
+    } catch (e) {
+      setStatus(`Load failed: ${e.message}`, 'err');
+    }
+  }
+
+  function setTool(next) {
+    tool = next;
+    document.querySelectorAll('.tool').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tool === tool);
+    });
+    map.getTargetElement().style.cursor =
+      tool === 'pan' ? '' : tool === 'add' ? 'crosshair' : 'pointer';
+    // only pan the map in pan tool (move handles its own drag)
+    map.getInteractions().forEach((interaction) => {
+      if (interaction instanceof ol.interaction.DragPan) {
+        interaction.setActive(tool === 'pan');
+      }
+    });
+    previewSource.clear();
+  }
+
+  function findNearestVertex(pixel, maxPx = SNAP_PX) {
+    let best = null;
+    let bestD = maxPx * maxPx;
+    vertSource.forEachFeature((f) => {
+      const p = map.getPixelFromCoordinate(f.getGeometry().getCoordinates());
+      const dx = p[0] - pixel[0];
+      const dy = p[1] - pixel[1];
+      const d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        best = f;
+      }
+    });
+    return best;
+  }
+
+  function distPointSeg(p, a, b) {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const apx = p[0] - a[0];
+    const apy = p[1] - a[1];
+    const ab2 = abx * abx + aby * aby;
+    let t = ab2 === 0 ? 0 : (apx * abx + apy * aby) / ab2;
+    t = Math.max(0, Math.min(1, t));
+    const cx = a[0] + t * abx;
+    const cy = a[1] + t * aby;
+    const dx = p[0] - cx;
+    const dy = p[1] - cy;
+    return { d2: dx * dx + dy * dy, t, closest: [cx, cy] };
+  }
+
+  /** Find nearest polygon edge under cursor (in screen px). */
+  function findNearestEdge(pixel, maxPx = EDGE_HIT_PX) {
+    if (!geo) return null;
+    const coord = map.getCoordinateFromPixel(pixel);
+    let best = null;
+    let bestD = maxPx * maxPx;
+    geo.features.forEach((f, fi) => {
+      const ring = ringOf(f);
+      const n = ring.length;
+      for (let i = 0; i < n; i++) {
+        const a = worldToPixel(ring[i]);
+        const b = worldToPixel(ring[(i + 1) % n]);
+        const aPx = map.getPixelFromCoordinate(a);
+        const bPx = map.getPixelFromCoordinate(b);
+        const hit = distPointSeg(pixel, aPx, bPx);
+        if (hit.d2 < bestD && hit.t > 0.02 && hit.t < 0.98) {
+          // convert closest screen point back roughly via coordinate
+          const closestPixel = [
+            aPx[0] + hit.t * (bPx[0] - aPx[0]),
+            aPx[1] + hit.t * (bPx[1] - aPx[1]),
+          ];
+          const closestCoord = map.getCoordinateFromPixel(closestPixel);
+          bestD = hit.d2;
+          best = {
+            fi,
+            ei: i,
+            aWorld: ring[i].slice(),
+            bWorld: ring[(i + 1) % n].slice(),
+            world: pixelToWorld(closestCoord),
+          };
+        }
+      }
+    });
+    return best;
+  }
+
+  function collectNeighborCoords(vertexKey) {
+    const index = buildIndex(geo);
+    const refs = index.get(vertexKey);
+    if (!refs) return [];
+    const out = [];
+    const seen = new Set();
+    for (const { fi, vi } of refs) {
+      const ring = ringOf(geo.features[fi]);
+      const n = ring.length;
+      for (const nj of [(vi - 1 + n) % n, (vi + 1) % n]) {
+        const c = ring[nj];
+        const k = keyOf(c);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(c.slice());
+      }
+    }
+    return out;
+  }
+
+  /** Alt snap: 64-unit grid, then pull X/Y onto neighbor axes when close (for H/V edges). */
+  function snapWithAlt(world, vertexKey) {
+    let x = Math.round(world[0] / GRID) * GRID;
+    let y = Math.round(world[1] / GRID) * GRID;
+    const neighbors = collectNeighborCoords(vertexKey);
+    const thresh = GRID / 2;
+    let bestDX = thresh + 1;
+    let bestDY = thresh + 1;
+    let snapX = null;
+    let snapY = null;
+    for (const n of neighbors) {
+      const dx = Math.abs(world[0] - n[0]);
+      const dy = Math.abs(world[1] - n[1]);
+      if (dx < bestDX) {
+        bestDX = dx;
+        snapX = n[0];
+      }
+      if (dy < bestDY) {
+        bestDY = dy;
+        snapY = n[1];
+      }
+    }
+    // Prefer exact neighbor alignment when within half a grid cell of their axis
+    if (snapX !== null && bestDX <= thresh) x = snapX;
+    if (snapY !== null && bestDY <= thresh) y = snapY;
+    return [x, y];
+  }
+
+  function drawAlignGuides(fromWorld, toWorld, neighbors) {
+    // show H/V guide when aligned with a neighbor
+    for (const n of neighbors) {
+      if (Math.abs(toWorld[1] - n[1]) < 0.5) {
+        previewSource.addFeature(new ol.Feature({
+          geometry: new ol.geom.LineString([
+            worldToPixel([Math.min(toWorld[0], n[0]) - 2000, n[1]]),
+            worldToPixel([Math.max(toWorld[0], n[0]) + 2000, n[1]]),
+          ]),
+        }));
+      }
+      if (Math.abs(toWorld[0] - n[0]) < 0.5) {
+        previewSource.addFeature(new ol.Feature({
+          geometry: new ol.geom.LineString([
+            worldToPixel([n[0], Math.min(toWorld[1], n[1]) - 2000]),
+            worldToPixel([n[0], Math.max(toWorld[1], n[1]) + 2000]),
+          ]),
+        }));
+      }
+    }
+  }
+
+  function moveVertex(key, newWorld, role, fromWorld, useAlt) {
+    const index = buildIndex(geo);
+    const refs = index.get(key);
+    if (!refs) return { key, world: fromWorld };
+    if (role === 'corner') return { key, world: fromWorld };
+    let target = useAlt ? snapWithAlt(newWorld, key) : newWorld;
+    const rounded = constrainByRole(role || 'interior', target, fromWorld);
+    for (const { fi, vi } of refs) {
+      ringOf(geo.features[fi])[vi] = rounded.slice();
+    }
+    selectedVertexKey = keyOf(rounded);
+    return { key: selectedVertexKey, world: rounded };
+  }
+
+  function deleteVertex(key) {
+    const index = buildIndex(geo);
+    const refs = index.get(key);
+    if (!refs) return false;
+
+    const sample = ringOf(geo.features[refs[0].fi])[refs[0].vi];
+    if (classifyPoint(sample) === 'corner') {
+      setStatus('Outer corners are locked and cannot be deleted.', 'err');
+      return false;
+    }
+
+    // group by feature, delete high indices first
+    const byFeature = new Map();
+    for (const { fi, vi } of refs) {
+      if (!byFeature.has(fi)) byFeature.set(fi, []);
+      byFeature.get(fi).push(vi);
+    }
+    for (const [fi, vis] of byFeature) {
+      const ring = ringOf(geo.features[fi]);
+      if (ring.length - vis.length < 3) {
+        setStatus(`Cannot delete: ${(geo.features[fi].properties && geo.features[fi].properties.name) || fi} would have < 3 points.`, 'err');
+        return false;
+      }
+      vis.sort((a, b) => b - a).forEach((vi) => ring.splice(vi, 1));
+    }
+    selectedVertexKey = null;
+    return true;
+  }
+
+  /**
+   * Insert a point on every occurrence of edge A–B (either direction).
+   * Returns the new vertex key.
+   */
+  function addVertexOnEdge(aWorld, bWorld, newWorld) {
+    const aKey = keyOf(aWorld);
+    const bKey = keyOf(bWorld);
+    const point = projectOntoOuterEdge(aWorld, bWorld, newWorld);
+    const pKey = keyOf(point);
+    if (pKey === aKey || pKey === bKey) {
+      setStatus('New point coincides with an existing vertex.', 'err');
+      return null;
+    }
+    if (classifyPoint(point) === 'corner') {
+      setStatus('Cannot add a point on a locked outer corner.', 'err');
+      return null;
+    }
+
+    let insertions = 0;
+    geo.features.forEach((f) => {
+      const ring = ringOf(f);
+      const n = ring.length;
+      // walk backwards so indices stay valid when inserting multiple? at most one per poly for a given edge
+      for (let i = n - 1; i >= 0; i--) {
+        const ka = keyOf(ring[i]);
+        const kb = keyOf(ring[(i + 1) % n]);
+        if (ka === aKey && kb === bKey) {
+          ring.splice(i + 1, 0, point.slice());
+          insertions++;
+          break;
+        }
+        if (ka === bKey && kb === aKey) {
+          ring.splice(i + 1, 0, point.slice());
+          insertions++;
+          break;
+        }
+      }
+    });
+
+    if (!insertions) {
+      setStatus('No matching shared edge found.', 'err');
+      return null;
+    }
+    const side = outerEdgeSide(aWorld, bWorld);
+    setStatus(
+      side
+        ? `Inserted boundary vertex on ${insertions} polygon(s) (locked to ${side} edge).`
+        : `Inserted vertex on ${insertions} polygon(s).`,
+      'ok',
+    );
+    return pKey;
+  }
+
+  map.on('pointermove', (evt) => {
+    const world = pixelToWorld(evt.coordinate);
+    const alt = !!(evt.originalEvent && evt.originalEvent.altKey);
+    if (alt) {
+      const s = snapWithAlt(world, selectedVertexKey || '');
+      hudEl.textContent = `${s[0]}, ${s[1]}  ·  ALT grid ${GRID}`;
+    } else {
+      hudEl.textContent = `${Math.round(world[0])}, ${Math.round(world[1])}`;
+    }
+    previewSource.clear();
+
+    if (!geo || tool === 'pan') return;
+
+    if (tool === 'add' && !evt.dragging) {
+      const edge = findNearestEdge(evt.pixel);
+      if (edge) {
+        const pt = projectOntoOuterEdge(edge.aWorld, edge.bWorld, edge.world);
+        previewSource.addFeature(new ol.Feature({
+          geometry: new ol.geom.Point(worldToPixel(pt)),
+        }));
+        previewSource.addFeature(new ol.Feature({
+          geometry: new ol.geom.LineString([
+            worldToPixel(edge.aWorld),
+            worldToPixel(edge.bWorld),
+          ]),
+        }));
+      }
+    }
+  });
+
+  map.on('pointerdown', (evt) => {
+    if (!geo || tool === 'pan' || evt.originalEvent.button !== 0) return;
+
+    if (tool === 'move') {
+      const v = findNearestVertex(evt.pixel);
+      if (v) {
+        selectedVertexKey = v.get('key');
+        const role = v.get('role') || classifyPoint(v.get('world'));
+        if (role === 'corner') {
+          drag = null;
+          setStatus('Outer corners are locked.', 'err');
+          vertLayer.changed();
+          return;
+        }
+        const fromWorld = v.get('world').slice();
+        drag = {
+          key: selectedVertexKey,
+          role,
+          fromWorld,
+          neighbors: collectNeighborCoords(selectedVertexKey),
+        };
+        vertLayer.changed();
+        evt.preventDefault();
+      }
+      return;
+    }
+
+    if (tool === 'delete') {
+      const v = findNearestVertex(evt.pixel);
+      if (v) {
+        if (deleteVertex(v.get('key'))) {
+          renderZones();
+          setStatus('Vertex deleted everywhere it was shared.', 'ok');
+        }
+      }
+      return;
+    }
+
+    if (tool === 'add') {
+      const edge = findNearestEdge(evt.pixel);
+      if (edge) {
+        const k = addVertexOnEdge(edge.aWorld, edge.bWorld, edge.world);
+        if (k) {
+          selectedVertexKey = k;
+          renderZones();
+        }
+      }
+    }
+  });
+
+  map.on('pointerdrag', (evt) => {
+    if (!drag || tool !== 'move') return;
+    const world = pixelToWorld(evt.coordinate);
+    const alt = !!(evt.originalEvent && evt.originalEvent.altKey);
+    const result = moveVertex(drag.key, world, drag.role, drag.fromWorld, alt);
+    drag.key = result.key;
+    selectedVertexKey = drag.key;
+    drag.alt = alt;
+    renderZones();
+    if (alt) drawAlignGuides(drag.fromWorld, result.world, drag.neighbors || []);
+    evt.preventDefault();
+  });
+
+  map.on('pointerup', () => {
+    if (drag) {
+      const role = drag.role;
+      const alt = drag.alt;
+      drag = null;
+      previewSource.clear();
+      updateExportQuiet();
+      setStatus(
+        alt
+          ? `Vertex moved with Alt snap (grid ${GRID} + neighbor H/V align).`
+          : isOuterRole(role)
+            ? 'Boundary vertex moved along outer edge.'
+            : 'Vertex moved (shared instances updated).',
+        'ok',
+      );
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
+      if (selectedVertexKey && geo) {
+        e.preventDefault();
+        if (deleteVertex(selectedVertexKey)) {
+          renderZones();
+          setStatus('Vertex deleted everywhere it was shared.', 'ok');
+        }
+      }
+    }
+    if (e.key === '1') setTool('pan');
+    if (e.key === '2') setTool('move');
+    if (e.key === '3') setTool('add');
+    if (e.key === '4') setTool('delete');
+  });
+
+  // click vertex in pan mode to select
+  map.on('click', (evt) => {
+    if (tool !== 'pan' || !geo) return;
+    const v = findNearestVertex(evt.pixel);
+    selectedVertexKey = v ? v.get('key') : null;
+    vertLayer.changed();
+  });
+
+  el('reloadTiles').addEventListener('click', reloadTiles);
+  el('loadBtn').addEventListener('click', loadFromTextarea);
+  el('exportBtn').addEventListener('click', () => {
+    if (!geo) return setStatus('Nothing loaded.', 'err');
+    updateExportQuiet();
+    setStatus('Textarea updated from map.', 'ok');
+  });
+  el('copyBtn').addEventListener('click', async () => {
+    if (!geo) return;
+    updateExportQuiet();
+    try {
+      await navigator.clipboard.writeText(geojsonEl.value);
+      setStatus('Copied to clipboard.', 'ok');
+    } catch {
+      geojsonEl.select();
+      setStatus('Select-all in textarea — clipboard blocked.', 'err');
+    }
+  });
+  el('downloadBtn').addEventListener('click', () => {
+    if (!geo) return;
+    updateExportQuiet();
+    const blob = new Blob([geojsonEl.value], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'map_zones.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setStatus('Download started.', 'ok');
+  });
+  document.querySelectorAll('.tool').forEach((b) => {
+    b.addEventListener('click', () => setTool(b.dataset.tool));
+  });
+
+  setTool('pan');
+
+  // Try auto-loading local 741 zones when served over http
+  fetch('assets/data/741/map_zones.json')
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((fc) => {
+      geojsonEl.value = JSON.stringify(fc, null, 4);
+      loadFromTextarea();
+    })
+    .catch(() => {
+      setStatus('Paste map_zones GeoJSON and click Load.', '');
+    });
+})();
+</script>
+</body>
+</html>
