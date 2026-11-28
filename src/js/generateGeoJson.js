@@ -10,8 +10,20 @@ const INDEX = parseInt(process.argv[3]) || -1;
 
 console.log(`Generating no_wards.json, ent_fow_blocker_node.json, and elevation.json for patch: ${DOTA_PATCH_ID}`);
 
-const vs = new VisionSimulation(worlddata);
-vs.initialize(`assets/img/map_data_${DOTA_PATCH_ID}.png`, () => {
+const worldDataPath = `assets/data/${DOTA_PATCH_ID}/worlddata.json`;
+const patchWorldData = fs.existsSync(worldDataPath)
+    ? JSON.parse(fs.readFileSync(worldDataPath, 'utf8'))
+    : worlddata;
+if (patchWorldData.gridSize && patchWorldData.gridSize !== 64) {
+    throw new Error(`Unsupported grid size: ${patchWorldData.gridSize}`);
+}
+const vs = new VisionSimulation(patchWorldData);
+vs.initialize(`assets/img/map_data_${DOTA_PATCH_ID}.png`, (err) => {
+    if (err) throw err;
+    const bitmap = vs.imageHandler.image.bitmap;
+    if (bitmap.width !== vs.gridWidth * 5 || bitmap.height !== vs.gridHeight) {
+        throw new Error(`Map data image is ${bitmap.width}x${bitmap.height}; expected ${vs.gridWidth * 5}x${vs.gridHeight}`);
+    }
     let t1;
     
     if (INDEX === 0 || INDEX === -1) {

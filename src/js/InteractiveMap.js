@@ -549,6 +549,13 @@ class InteractiveMap {
     }
 
     initialize() {
+        getJSON(`data/${this.version}/worlddata.json`, (worldErr, data) => {
+            if (!worldErr && data) this.vs = new VisionSimulation(data);
+            this.initializeVision();
+        });
+    }
+
+    initializeVision() {
         this.vs.initialize(this.visionDataImagePath, (err) => {
             this.controls.info.activate();
 

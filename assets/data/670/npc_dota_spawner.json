@@ -1,0 +1,89 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     -6608.0,
+     -3088.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_good_top",
+   "properties": {
+    "name": "npc_dota_spawner_good_top"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     -4464.0,
+     -3952.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_good_mid",
+   "properties": {
+    "name": "npc_dota_spawner_good_mid"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     -3584.0,
+     -6032.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_good_bot",
+   "properties": {
+    "name": "npc_dota_spawner_good_bot"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     2688.0,
+     5760.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_bad_top",
+   "properties": {
+    "name": "npc_dota_spawner_bad_top"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     3648.0,
+     3456.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_bad_mid",
+   "properties": {
+    "name": "npc_dota_spawner_bad_mid"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     5960.0,
+     2520.0
+    ],
+    "type": "Point"
+   },
+   "id": "npc_dota_spawner_bad_bot",
+   "properties": {
+    "name": "npc_dota_spawner_bad_bot"
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

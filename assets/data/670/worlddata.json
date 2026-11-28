@@ -1,0 +1,18 @@
+{
+ "gridBounds": {
+  "maxX": 8192.0,
+  "maxY": 8192.0,
+  "minX": -8192.0,
+  "minY": -8192.0
+ },
+ "gridHeight": 256,
+ "gridOriginX": -8160.0,
+ "gridOriginY": -8160.0,
+ "gridSize": 64.0,
+ "gridWidth": 256,
+ "gridnavSource": "maps/dota_alpha_883_0.gnv",
+ "worldMaxX": 8160.0,
+ "worldMaxY": 8160.0,
+ "worldMinX": -8160.0,
+ "worldMinY": -8160.0
+}
