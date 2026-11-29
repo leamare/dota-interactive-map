@@ -9750,7 +9750,7 @@
     "y": 3659.0
    }
   ],
-  "npc_dota_building": [
+  "npc_dota_filler": [
    {
     "x": -6800.0,
     "y": -4240.0
@@ -9868,7 +9868,6 @@
     "y": 4560.0
    }
   ],
-  "npc_dota_filler": [],
   "npc_dota_fort": [
    {
     "x": -5888.0,
@@ -10090,7 +10089,12 @@
     "y": 352.0
    }
   ],
-  "npc_dota_roshan_spawner": [],
+  "npc_dota_roshan_spawner": [
+   {
+    "x": 2378.209961,
+    "y": -194.363998
+   }
+  ],
   "npc_dota_spawner_bad_bot": [
    {
     "x": 5960.0,
@@ -10499,10 +10503,17 @@
  },
  "stats": {
   "ent_dota_fountain": {
+   "attackRange": 690,
+   "bat": 0.15,
    "bounds": [
     86.59309387207031,
     86.59259033203125
-   ]
+   ],
+   "damageMax": 310,
+   "damageMin": 290,
+   "dayVision": 1400,
+   "health": 500,
+   "nightVision": 800
   },
   "ent_dota_shop": {
    "bounds": [
@@ -10511,22 +10522,45 @@
    ]
   },
   "npc_dota_barracks_melee": {
+   "armor": 15,
    "bounds": [
     96.00003814697266,
     119.5999984741211
-   ]
+   ],
+   "dayVision": 900,
+   "health": 1500,
+   "healthRegen": 2.5,
+   "nightVision": 600
   },
   "npc_dota_barracks_range": {
+   "armor": 5,
    "bounds": [
     96.00006103515625,
     119.5999984741211
-   ]
+   ],
+   "dayVision": 900,
+   "health": 1500,
+   "healthRegen": 2.5,
+   "nightVision": 600
+  },
+  "npc_dota_filler": {
+   "bounds": [
+    43.7783203125,
+    60.74456787109375
+   ],
+   "dayVision": 900,
+   "health": 500,
+   "nightVision": 600
   },
   "npc_dota_fort": {
+   "armor": 15,
    "bounds": [
     223.69406127929688,
     223.6940155029297
-   ]
+   ],
+   "dayVision": 1900,
+   "health": 4250,
+   "nightVision": 800
   },
   "npc_dota_neutral_spawner": {
    "bounds": [
@@ -10534,9 +10568,67 @@
     0
    ]
   },
-  "npc_dota_tower_tower1": {},
-  "npc_dota_tower_tower2": {},
-  "npc_dota_tower_tower3": {},
-  "npc_dota_tower_tower4": {}
+  "npc_dota_roshan_spawner": {
+   "bounds": [
+    0,
+    0
+   ]
+  },
+  "npc_dota_tower_tower1": {
+   "armor": 18,
+   "attackRange": 700,
+   "bat": 1,
+   "bounds": [
+    97.38933563232422,
+    95.71499633789062
+   ],
+   "damageMax": 120,
+   "damageMin": 100,
+   "dayVision": 1900,
+   "health": 1300,
+   "nightVision": 800
+  },
+  "npc_dota_tower_tower2": {
+   "armor": 18,
+   "attackRange": 700,
+   "bat": 0.95,
+   "bounds": [
+    105.14382934570312,
+    104.40148162841797
+   ],
+   "damageMax": 140,
+   "damageMin": 120,
+   "dayVision": 1900,
+   "health": 1300,
+   "nightVision": 800
+  },
+  "npc_dota_tower_tower3": {
+   "armor": 25,
+   "attackRange": 700,
+   "bat": 0.95,
+   "bounds": [
+    105.14382934570312,
+    104.40148162841797
+   ],
+   "damageMax": 182,
+   "damageMin": 122,
+   "dayVision": 1900,
+   "health": 1600,
+   "nightVision": 800
+  },
+  "npc_dota_tower_tower4": {
+   "armor": 30,
+   "attackRange": 700,
+   "bat": 0.95,
+   "bounds": [
+    105.14382934570312,
+    104.40148162841797
+   ],
+   "damageMax": 182,
+   "damageMin": 122,
+   "dayVision": 1900,
+   "health": 1600,
+   "nightVision": 800
+  }
  }
 }
