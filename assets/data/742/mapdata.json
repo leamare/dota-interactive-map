@@ -1,5 +1,193 @@
 {
  "data": {
+  "dota_creep_groups": {
+   "aggroTypes": [
+    "Never",
+    "Always"
+   ],
+   "compositions": [
+    null,
+    [
+     {
+      "npc_dota_neutral_kobold": 2,
+      "npc_dota_neutral_kobold_taskmaster": 1,
+      "npc_dota_neutral_kobold_tunneler": 1
+     },
+     {
+      "npc_dota_neutral_ogre_magi": 1,
+      "npc_dota_neutral_ogre_mauler": 2
+     },
+     {
+      "npc_dota_neutral_centaur_khan": 1,
+      "npc_dota_neutral_centaur_outrunner": 2
+     },
+     {
+      "npc_dota_neutral_granite_golem": 1,
+      "npc_dota_neutral_rock_golem": 2
+     }
+    ],
+    [
+     {
+      "npc_dota_neutral_forest_troll_berserker": 2,
+      "npc_dota_neutral_kobold_taskmaster": 1
+     },
+     {
+      "npc_dota_neutral_alpha_wolf": 1,
+      "npc_dota_neutral_giant_wolf": 2
+     },
+     {
+      "npc_dota_neutral_eimermole": 1,
+      "npc_dota_neutral_eimermole_foreman": 1
+     },
+     {
+      "npc_dota_neutral_ogre_seal": 1,
+      "npc_dota_neutral_ogre_seal_pup": 2
+     }
+    ],
+    [
+     {
+      "npc_dota_neutral_forest_troll_berserker": 2,
+      "npc_dota_neutral_forest_troll_high_priest": 1
+     },
+     {
+      "npc_dota_neutral_radigull": 2
+     },
+     {
+      "npc_dota_neutral_enraged_wildkin": 1,
+      "npc_dota_neutral_wildkin": 2
+     },
+     {
+      "npc_dota_neutral_frostbitten_golem": 2,
+      "npc_dota_neutral_ice_shaman": 1
+     }
+    ],
+    [
+     {
+      "npc_dota_neutral_gnoll_assassin": 3
+     },
+     {
+      "npc_dota_neutral_satyr_soulstealer": 2,
+      "npc_dota_neutral_satyr_trickster": 2
+     },
+     {
+      "npc_dota_neutral_polar_furbolg_champion": 1,
+      "npc_dota_neutral_polar_furbolg_ursa_warrior": 1
+     },
+     {
+      "npc_dota_neutral_black_dragon": 1,
+      "npc_dota_neutral_black_drake": 2
+     }
+    ],
+    [
+     {
+      "npc_dota_neutral_fel_beast": 2,
+      "npc_dota_neutral_ghost": 1
+     },
+     {
+      "npc_dota_neutral_mud_golem": 2
+     },
+     {
+      "npc_dota_neutral_satyr_hellcaller": 1,
+      "npc_dota_neutral_satyr_soulstealer": 2
+     },
+     {
+      "npc_dota_neutral_prowler_acolyte": 2,
+      "npc_dota_neutral_prowler_shaman": 1
+     }
+    ],
+    [
+     {
+      "npc_dota_neutral_harpy_scout": 2,
+      "npc_dota_neutral_harpy_storm": 1
+     },
+     {
+      "npc_dota_neutral_odobenus_footman": 2,
+      "npc_dota_neutral_odobenus_frostmage": 1
+     },
+     {
+      "npc_dota_neutral_dark_troll": 2,
+      "npc_dota_neutral_dark_troll_warlord": 1
+     },
+     {}
+    ],
+    [
+     {
+      "npc_dota_neutral_tadpole": 3
+     },
+     {
+      "npc_dota_neutral_froglet": 2,
+      "npc_dota_neutral_froglet_mage": 1
+     },
+     {
+      "npc_dota_neutral_grown_frog": 2,
+      "npc_dota_neutral_grown_frog_mage": 1
+     },
+     {
+      "npc_dota_neutral_ancient_frog": 2,
+      "npc_dota_neutral_ancient_frog_mage": 1
+     }
+    ]
+   ],
+   "neutralTypes": [
+    "Easy",
+    "Moderate",
+    "Hard",
+    "Ancient"
+   ],
+   "pullTypes": [
+    "Normal",
+    "Fast",
+    "Slow",
+    "Sorta Fast",
+    "Small Lane Camp",
+    "Just Enough"
+   ],
+   "spawnTypes": [
+    null,
+    [
+     "Kobolds",
+     "Ogres",
+     "Centaurs",
+     "Rock Golems"
+    ],
+    [
+     "Trolls & Kobold",
+     "Wolves",
+     "Eimermoles",
+     "Ogre Seals"
+    ],
+    [
+     "Troll Priest",
+     "Radigulls",
+     "Wildkin",
+     "Frostbitten Golems"
+    ],
+    [
+     "Gnolls",
+     "Satyrs",
+     "Ursa",
+     "Drakes"
+    ],
+    [
+     "Ghosts",
+     "Mud Golems",
+     "Satyrs",
+     "Prowlers"
+    ],
+    [
+     "Harpies",
+     "Odobenus",
+     "Troll Warlord",
+     null
+    ],
+    [
+     "Tadpoles",
+     "Froglets",
+     "Grown Frog",
+     "Ancient Frogs"
+    ]
+   ]
+  },
   "dota_item_rune_spawner_bounty": [
    {
     "x": -996.481567,
@@ -11372,8 +11560,8 @@
    "attackRange": 1200,
    "bat": 0.15,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "damageMax": 310,
    "damageMin": 290,
@@ -11391,8 +11579,8 @@
   "npc_dota_barracks_melee": {
    "armor": 15,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "dayVision": 900,
    "health": 2200,
@@ -11402,8 +11590,8 @@
   "npc_dota_barracks_range": {
    "armor": 9,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "dayVision": 900,
    "health": 1300,
@@ -11412,8 +11600,8 @@
   "npc_dota_filler": {
    "armor": 10,
    "bounds": [
-    96,
-    96
+    96.0,
+    96.0
    ],
    "dayVision": 900,
    "health": 1000,
@@ -11432,8 +11620,8 @@
   },
   "npc_dota_lantern": {
    "bounds": [
-    8,
-    8
+    8.0,
+    8.0
    ],
    "dayVision": 800,
    "health": 100,
@@ -11441,8 +11629,8 @@
   },
   "npc_dota_lotus_pool": {
    "bounds": [
-    96,
-    96
+    96.0,
+    96.0
    ],
    "dayVision": 500,
    "health": 450,
@@ -11471,8 +11659,8 @@
    "attackRange": 700,
    "bat": 0.9,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "damageMax": 92,
    "damageMin": 88,
@@ -11485,8 +11673,8 @@
    "attackRange": 700,
    "bat": 0.9,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "damageMax": 174,
    "damageMin": 170,
@@ -11499,8 +11687,8 @@
    "attackRange": 700,
    "bat": 0.9,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "damageMax": 174,
    "damageMin": 170,
@@ -11513,8 +11701,8 @@
    "attackRange": 700,
    "bat": 0.9,
    "bounds": [
-    144,
-    144
+    144.0,
+    144.0
    ],
    "damageMax": 174,
    "damageMin": 170,
@@ -11524,8 +11712,8 @@
   },
   "npc_dota_unit_twin_gate": {
    "bounds": [
-    96,
-    96
+    96.0,
+    96.0
    ],
    "dayVision": 500,
    "health": 450,
@@ -11533,16 +11721,16 @@
   },
   "npc_dota_watch_tower": {
    "bounds": [
-    96,
-    96
+    96.0,
+    96.0
    ],
    "health": 450
   },
   "npc_dota_xp_fountain": {
    "armor": 17,
    "bounds": [
-    96,
-    96
+    96.0,
+    96.0
    ],
    "health": 1750,
    "healthRegen": 5
